@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🏰 GRAND TOWER – The Definitive Soulverse</title>
+<style>
+/* ===================== BASE ===================== */
+*{box-sizing:border-box;margin:0;padding:0;}
+body{overflow:hidden;font-family:'Segoe UI',monospace;background:#050b1a;color:#eee;}
+canvas{display:block;position:fixed;top:0;left:0;z-index:0;}
+
+/* ===================== TOP BAR ===================== */
+#topbar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:6px 14px;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,180,0,0.2);}
+#topbar .logo{font-size:14px;font-weight:bold;color:#ffcc44;letter-spacing:1px;}
+#plt-display{display:flex;gap:10px;font-size:12px;}
+#plt-display span{padding:2px 8px;border-radius:8px;font-weight:bold;}
+.plt-profit{background:rgba(255,170,0,0.2);color:#ffaa00;border:1px solid #ffaa00;}
+.plt-love{background:rgba(255,80,140,0.2);color:#ff88aa;border:1px solid #ff88aa;}
+.plt-tax{background:rgba(100,160,255,0.2);color:#88aaff;border:1px solid #88aaff;}
+#player-bar{display:flex;align-items:center;gap:8px;font-size:11px;}
+#xp-bar-wrap{width:80px;height:8px;background:#333;border-radius:4px;overflow:hidden;}
+#xp-bar{height:100%;background:linear-gradient(90deg,#ffaa00,#ff5500);width:0%;transition:width .3s;}
+#level-badge{background:#ffaa00;color:#000;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;}
+#bridge-dot{width:8px;height:8px;border-radius:50%;background:#555;margin-left:6px;}
+#bridge-dot.connected{background:#44ff88;}
+
+/* ===================== MINIMAP ===================== */
+#minimap{position:fixed;top:58px;right:12px;z-index:100;width:130px;height:130px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,170,0,0.4);background:#111;}
+#minimap canvas{width:130px;height:130px;}
+
+/* ===================== CONTEXT PROMPT ===================== */
+#ctx-prompt{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:100;background:rgba(0,0,0,0.8);border:1px solid #ffaa00;border-radius:20px;padding:6px 18px;font-size:12px;color:#ffaa00;display:none;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.5;}}
+
+/* ===================== BOTTOM BAR ===================== */
+#bottom-bar{position:fixed;bottom:0;left:0;right:0;z-index:100;display:flex;justify-content:space-around;align-items:center;padding:8px 10px;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,0.08);}
+.bb-btn{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:#aaa;cursor:pointer;padding:4px 8px;border-radius:8px;transition:all .2s;}
+.bb-btn:hover,.bb-btn.active{background:rgba(255,170,0,0.15);color:#ffcc44;}
+.bb-btn .icon{font-size:20px;}
+
+/* ===================== VIRTUAL JOYSTICK ===================== */
+#joystick-zone{position:fixed;bottom:70px;left:20px;z-index:100;width:100px;height:100px;display:none;}
+#joystick-outer{width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.2);position:relative;}
+#joystick-inner{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.25);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;}
+
+/* ===================== ACTION WHEEL ===================== */
+#action-wheel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:200;display:none;width:180px;height:180px;}
+#action-wheel .aw-btn{position:absolute;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;background:rgba(20,20,40,0.95);border:1px solid #ffaa00;color:#ffaa00;text-align:center;transition:.2s;}
+#action-wheel .aw-btn:hover{background:#ffaa00;color:#000;}
+#aw-top{top:0;left:50%;transform:translateX(-50%);}
+#aw-right{right:0;top:50%;transform:translateY(-50%);}
+#aw-bottom{bottom:0;left:50%;transform:translateX(-50%);}
+#aw-left{left:0;top:50%;transform:translateY(-50%);}
+
+/* ===================== PANELS / MODALS ===================== */
+.panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:300;background:rgba(10,10,25,0.97);border:1px solid rgba(255,170,0,0.3);border-radius:16px;padding:20px;min-width:320px;max-width:480px;max-height:80vh;overflow-y:auto;display:none;}
+.panel h2{color:#ffaa00;margin-bottom:12px;font-size:16px;}
+.panel label{font-size:12px;color:#aaa;display:block;margin-top:8px;}
+.panel input,.panel select,.panel textarea{width:100%;background:#1a1a2e;border:1px solid #333;border-radius:6px;padding:6px 8px;color:#eee;font-size:12px;margin-top:3px;}
+.panel .btn-row{display:flex;gap:8px;margin-top:14px;}
+.btn{padding:7px 16px;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:bold;}
+.btn-gold{background:#ffaa00;color:#000;}
+.btn-red{background:#cc3333;color:#fff;}
+.btn-blue{background:#3366cc;color:#fff;}
+.btn-grey{background:#333;color:#eee;}
+.overlay-bg{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:290;display:none;}
+.close-btn{float:right;cursor:pointer;color:#aaa;font-size:18px;line-height:1;}
+.close-btn:hover{color:#fff;}
+
+/* ===================== SOUL TICKER ===================== */
+#soul-ticker{position:fixed;left:14px;top:58px;z-index:100;width:200px;max-height:240px;overflow:hidden;display:flex;flex-direction:column;gap:4px;pointer-events:none;}
+.ticker-item{background:rgba(0,0,0,0.7);border-left:3px solid #ffaa00;padding:4px 8px;border-radius:4px;font-size:10px;animation:slideIn .3s ease;}
+.ticker-item.love{border-color:#ff88aa;}
+.ticker-item.tax{border-color:#88aaff;}
+@keyframes slideIn{from{transform:translateX(-20px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+/* ===================== COMBAT OVERLAY ===================== */
+#combat-overlay{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:150;width:380px;max-width:95vw;background:rgba(0,0,0,0.9);border:1px solid #cc3333;border-radius:12px;padding:14px;display:none;}
+#combat-title{text-align:center;font-size:13px;color:#cc3333;font-weight:bold;margin-bottom:8px;}
+.combat-hp-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:11px;}
+.hp-bar-wrap{flex:1;height:10px;background:#333;border-radius:5px;overflow:hidden;}
+.hp-bar{height:100%;background:linear-gradient(90deg,#cc3333,#ff6644);transition:width .3s;}
+.hp-bar.enemy{background:linear-gradient(90deg,#441111,#cc1111);}
+#super-meter-wrap{height:6px;background:#222;border-radius:3px;margin:4px 0;}
+#super-meter{height:100%;background:linear-gradient(90deg,#ffaa00,#ff5500);width:0%;transition:width .3s;}
+#limit-break-wrap{height:6px;background:#222;border-radius:3px;margin:4px 0 8px;}
+#limit-break-bar{height:100%;background:linear-gradient(90deg,#aa44ff,#ff44ff);width:0%;transition:width .3s;}
+#limit-break-btn{width:100%;padding:5px;background:linear-gradient(90deg,#aa44ff,#ff44ff);border:none;border-radius:6px;color:#fff;font-weight:bold;font-size:11px;cursor:pointer;margin-bottom:8px;display:none;}
+#combo-display{text-align:center;font-size:22px;font-weight:bold;color:#ffaa00;min-height:28px;}
+#fatality-prompt{text-align:center;font-size:12px;color:#ff0000;animation:pulse 1s infinite;display:none;margin-bottom:6px;}
+.move-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+.move-btn{padding:6px 14px;border:1px solid #555;border-radius:8px;cursor:pointer;font-size:11px;background:#1a1a2e;color:#eee;}
+.move-btn:hover{background:#333;}
+#combat-log{max-height:70px;overflow-y:auto;font-size:10px;color:#aaa;margin-top:6px;background:#0a0a0a;padding:4px 6px;border-radius:4px;}
+
+/* ===================== SIMS NEEDS ===================== */
+#needs-panel{position:fixed;right:152px;top:58px;z-index:100;background:rgba(0,0,0,0.7);border-radius:8px;padding:8px;width:120px;font-size:10px;}
+.need-row{display:flex;align-items:center;gap:5px;margin-bottom:4px;}
+.need-label{width:42px;color:#aaa;}
+.need-bar-wrap{flex:1;height:6px;background:#333;border-radius:3px;overflow:hidden;}
+.need-bar{height:100%;border-radius:3px;transition:width .5s;}
+.need-energy{background:#ffaa00;}
+.need-hunger{background:#88dd44;}
+.need-social{background:#ff88aa;}
+#moodlets{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px;}
+.moodlet{font-size:14px;}
+
+/* ===================== PARTY UI ===================== */
+#party-panel{position:fixed;bottom:70px;right:12px;z-index:100;background:rgba(0,0,0,0.8);border-radius:10px;padding:8px;width:144px;display:none;}
+#party-panel h3{font-size:10px;color:#aaa;margin-bottom:6px;text-align:center;}
+.party-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+.party-slot{background:#111;border:1px solid #333;border-radius:6px;padding:4px;text-align:center;font-size:9px;min-height:50px;cursor:pointer;}
+.party-slot.occupied{border-color:#ffaa00;}
+.party-slot .creature-name{color:#ffcc44;font-weight:bold;}
+.party-slot .creature-hp{color:#88dd44;}
+.party-slot .creature-type{font-size:8px;color:#aaa;}
+
+/* ===================== RTS SELECTION ===================== */
+#rts-info{position:fixed;left:14px;bottom:70px;z-index:100;background:rgba(0,0,0,0.8);border-radius:8px;padding:8px;min-width:160px;font-size:11px;display:none;}
+#rts-info h4{color:#ffaa00;margin-bottom:4px;}
+.unit-stat-row{display:flex;justify-content:space-between;margin-bottom:2px;color:#ccc;}
+
+/* ===================== QUALITY INDICATOR ===================== */
+#quality-badge{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:100;font-size:10px;color:#555;pointer-events:none;}
+
+/* ===================== PROPHECY ===================== */
+#prophecy-banner{position:fixed;top:90px;left:50%;transform:translateX(-50%);z-index:200;background:rgba(80,0,120,0.9);border:1px solid #aa44ff;border-radius:10px;padding:10px 20px;font-size:13px;color:#dd88ff;max-width:400px;text-align:center;display:none;pointer-events:none;}
+
+/* ===================== ARCHITECT ===================== */
+#architect-panel .slider-row{display:flex;align-items:center;gap:8px;margin-top:6px;}
+#architect-panel .slider-row label{width:140px;font-size:11px;color:#aaa;}
+#architect-panel .slider-row input{flex:1;}
+#architect-panel .slider-row span{width:30px;text-align:right;font-size:11px;color:#ffaa00;}
+
+/* ===================== BUILDING GHOST ===================== */
+#build-ghost-label{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#44ff88;font-size:13px;font-weight:bold;pointer-events:none;display:none;text-shadow:0 0 8px #44ff88;}
+
+/* ===================== FORGE SOUL ===================== */
+#forge-soul-panel .plt-slider{-webkit-appearance:none;height:6px;border-radius:3px;outline:none;width:100%;}
+#forge-soul-panel #ps-profit{background:#ffaa00;}
+#forge-soul-panel #ps-love{background:#ff88aa;}
+#forge-soul-panel #ps-tax{background:#88aaff;}
+
+/* ===================== QUEST LOG ===================== */
+#quest-panel .quest-item{background:#111;border-radius:6px;padding:8px;margin-bottom:6px;}
+#quest-panel .quest-item h4{font-size:12px;color:#ffaa00;}
+#quest-panel .quest-item p{font-size:10px;color:#aaa;margin-top:2px;}
+#quest-panel .quest-progress{height:4px;background:#333;border-radius:2px;margin-top:4px;}
+#quest-panel .quest-progress-bar{height:100%;background:#ffaa00;border-radius:2px;}
+
+/* ===================== AGENT PANEL ===================== */
+#agent-panel .agent-card{background:#111;border:1px solid #333;border-radius:8px;padding:8px;margin-bottom:8px;}
+#agent-panel .agent-card h4{color:#ffaa00;font-size:12px;}
+#agent-panel .agent-card .agent-status{font-size:10px;color:#aaa;}
+#agent-panel .agent-card .agent-skills{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;}
+#agent-panel .skill-badge{background:#1a2a1a;border:1px solid #44aa44;border-radius:4px;padding:2px 6px;font-size:9px;color:#44dd44;}
+
+/* ===================== RESPONSIVE ===================== */
+@media(max-width:768px){
+  #needs-panel{display:none;}
+  #joystick-zone{display:block;}
+  #party-panel{display:none;}
+}
+@media(min-width:769px){
+  #needs-panel{display:block;}
+  #joystick-zone{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="logo">🏰 GRAND TOWER</div>
+  <div id="plt-display">
+    <span class="plt-profit">💰 <span id="t-profit">100</span></span>
+    <span class="plt-love">❤️ <span id="t-love">100</span></span>
+    <span class="plt-tax">⚖️ <span id="t-tax">100</span></span>
+  </div>
+  <div id="player-bar">
+    <div id="level-badge">1</div>
+    <div id="xp-bar-wrap"><div id="xp-bar"></div></div>
+    <div id="bridge-dot" title="Bridge"></div>
+  </div>
+</div>
+
+<!-- QUALITY -->
+<div id="quality-badge">⚙ Performance</div>
+
+<!-- MINIMAP -->
+<div id="minimap"><canvas id="minimap-canvas" width="130" height="130"></canvas></div>
+
+<!-- SOUL TICKER -->
+<div id="soul-ticker"></div>
+
+<!-- NEEDS BARS -->
+<div id="needs-panel">
+  <div class="need-row"><span class="need-label">⚡Energy</span><div class="need-bar-wrap"><div class="need-bar need-energy" id="nb-energy" style="width:80%"></div></div></div>
+  <div class="need-row"><span class="need-label">🍎Hunger</span><div class="need-bar-wrap"><div class="need-bar need-hunger" id="nb-hunger" style="width:65%"></div></div></div>
+  <div class="need-row"><span class="need-label">💬Social</span><div class="need-bar-wrap"><div class="need-bar need-social" id="nb-social" style="width:50%"></div></div></div>
+  <div id="moodlets"><span class="moodlet">😊</span></div>
+</div>
+
+<!-- CONTEXT PROMPT -->
+<div id="ctx-prompt">Press E to interact</div>
+
+<!-- PROPHECY BANNER -->
+<div id="prophecy-banner"></div>
+
+<!-- BUILD GHOST LABEL -->
+<div id="build-ghost-label">📦 Click to place building</div>
+
+<!-- PARTY UI -->
+<div id="party-panel">
+  <h3>🐾 Party</h3>
+  <div class="party-grid" id="party-grid"></div>
+</div>
+
+<!-- VIRTUAL JOYSTICK -->
+<div id="joystick-zone">
+  <div id="joystick-outer"><div id="joystick-inner"></div></div>
+</div>
+
+<!-- ACTION WHEEL -->
+<div id="action-wheel">
+  <div class="aw-btn" id="aw-top" onclick="actionWheelSelect('forge')">⚒<br>Forge</div>
+  <div class="aw-btn" id="aw-right" onclick="actionWheelSelect('quest')">📜<br>Quest</div>
+  <div class="aw-btn" id="aw-bottom" onclick="actionWheelSelect('capture')">🔮<br>Capture</div>
+  <div class="aw-btn" id="aw-left" onclick="actionWheelSelect('agent')">🤖<br>Agent</div>
+</div>
+
+<!-- RTS UNIT INFO -->
+<div id="rts-info">
+  <h4 id="rts-info-title">Unit</h4>
+  <div class="unit-stat-row"><span>HP</span><span id="rts-hp">—</span></div>
+  <div class="unit-stat-row"><span>DMG</span><span id="rts-dmg">—</span></div>
+  <div class="unit-stat-row"><span>Level</span><span id="rts-lvl">—</span></div>
+</div>
+
+<!-- COMBAT OVERLAY -->
+<div id="combat-overlay">
+  <div id="combat-title">⚔️ COMBAT</div>
+  <div class="combat-hp-row">
+    <span id="p-name" style="width:80px;color:#88aaff">You</span>
+    <div class="hp-bar-wrap"><div class="hp-bar" id="p-hp-bar" style="width:100%"></div></div>
+    <span id="p-hp-val" style="width:30px;text-align:right;font-size:10px">100</span>
+  </div>
+  <div class="combat-hp-row">
+    <span id="e-name" style="width:80px;color:#cc3333">Enemy</span>
+    <div class="hp-bar-wrap"><div class="hp-bar enemy" id="e-hp-bar" style="width:100%"></div></div>
+    <span id="e-hp-val" style="width:30px;text-align:right;font-size:10px">100</span>
+  </div>
+  <div style="font-size:9px;color:#555;margin-bottom:2px;">⚡ Super</div>
+  <div id="super-meter-wrap"><div id="super-meter"></div></div>
+  <div style="font-size:9px;color:#555;margin-bottom:2px;">💥 Limit</div>
+  <div id="limit-break-wrap"><div id="limit-break-bar"></div></div>
+  <button id="limit-break-btn" onclick="triggerLimitBreak()">💥 LIMIT BREAK!</button>
+  <div id="combo-display"></div>
+  <div id="fatality-prompt">☠ FINISH HIM – Press FATALITY</div>
+  <div class="move-btns">
+    <button class="move-btn" onclick="combatMove('punch')">👊 Punch</button>
+    <button class="move-btn" onclick="combatMove('kick')">🦵 Kick</button>
+    <button class="move-btn" onclick="combatMove('special')">✨ Special</button>
+    <button class="move-btn" onclick="combatMove('ultimate')">🌟 Ultimate</button>
+    <button class="move-btn" onclick="combatMove('fatality')" style="color:#ff4444">☠ Fatality</button>
+    <button class="move-btn btn-grey" onclick="endCombat()">🏳 Flee</button>
+  </div>
+  <div id="combat-log"></div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottom-bar">
+  <div class="bb-btn" onclick="openPanel('party-panel')"><span class="icon">🐾</span>Party</div>
+  <div class="bb-btn" onclick="openPanel('forge-soul-panel')"><span class="icon">⚒</span>Forge</div>
+  <div class="bb-btn" onclick="openPanel('combat-overlay');initCombat()"><span class="icon">⚔️</span>Battle</div>
+  <div class="bb-btn" onclick="openPanel('quest-panel')"><span class="icon">📜</span>Quests</div>
+  <div class="bb-btn" onclick="openPanel('agent-panel')"><span class="icon">🤖</span>Agents</div>
+  <div class="bb-btn" onclick="openPanel('world-panel')"><span class="icon">🌍</span>World</div>
+  <div class="bb-btn" onclick="openPanel('settings-panel')"><span class="icon">⚙</span>Settings</div>
+</div>
+
+<!-- OVERLAY BG -->
+<div class="overlay-bg" id="overlay-bg" onclick="closeAllPanels()"></div>
+
+<!-- FORGE SOUL PANEL -->
+<div class="panel" id="forge-soul-panel">
+  <span class="close-btn" onclick="closePanel('forge-soul-panel')">✕</span>
+  <h2>⚒ Forge a Soul</h2>
+  <label>Soul Name</label><input id="fs-name" placeholder="e.g. Zara">
+  <label>Role</label><input id="fs-role" placeholder="e.g. Warrior">
+  <label>Essence (paste text to absorb)</label><textarea id="fs-essence" rows="3" placeholder="Paste any text to absorb into the soul..."></textarea>
+  <label>Profit Weight <span id="fs-profit-val">50</span></label>
+  <input type="range" id="ps-profit" class="plt-slider" min="0" max="100" value="50" oninput="document.getElementById('fs-profit-val').textContent=this.value">
+  <label>Love Weight <span id="fs-love-val">50</span></label>
+  <input type="range" id="ps-love" class="plt-slider" min="0" max="100" value="50" oninput="document.getElementById('fs-love-val').textContent=this.value">
+  <label>Tax Weight <span id="fs-tax-val">50</span></label>
+  <input type="range" id="ps-tax" class="plt-slider" min="0" max="100" value="50" oninput="document.getElementById('fs-tax-val').textContent=this.value">
+  <div class="btn-row">
+    <button class="btn btn-gold" onclick="forgeSoul()">✨ Forge</button>
+    <button class="btn btn-grey" onclick="closePanel('forge-soul-panel')">Cancel</button>
+  </div>
+</div>
+
+<!-- QUEST PANEL -->
+<div class="panel" id="quest-panel">
+  <span class="close-btn" onclick="closePanel('quest-panel')">✕</span>
+  <h2>📜 Quests</h2>
+  <div id="quest-list"></div>
+  <div class="btn-row">
+    <button class="btn btn-gold" onclick="generateQuest()">+ New Quest</button>
+  </div>
+</div>
+
+<!-- AGENT PANEL -->
+<div class="panel" id="agent-panel">
+  <span class="close-btn" onclick="closePanel('agent-panel')">✕</span>
+  <h2>🤖 Agents</h2>
+  <div id="agent-list"></div>
+  <div class="btn-row">
+    <button class="btn btn-gold" onclick="buyAgent()">+ Hire Agent (50💰)</button>
+  </div>
+  <hr style="margin:12px 0;border-color:#333;">
+  <h2 style="font-size:13px;color:#aaa;">Automation Hub</h2>
+  <div id="auto-hub"></div>
+</div>
+
+<!-- WORLD PANEL -->
+<div class="panel" id="world-panel">
+  <span class="close-btn" onclick="closePanel('world-panel')">✕</span>
+  <h2>🌍 World Regions</h2>
+  <div id="region-list"></div>
+  <hr style="margin:10px 0;border-color:#333;">
+  <h2 style="font-size:13px;">🏛 Factions</h2>
+  <div id="faction-list"></div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div class="panel" id="settings-panel">
+  <span class="close-btn" onclick="closePanel('settings-panel')">✕</span>
+  <h2>⚙ Settings</h2>
+  <label>Graphics Quality</label>
+  <select id="quality-select" onchange="setQuality(parseInt(this.value))">
+    <option value="0">Performance</option>
+    <option value="1" selected>Balanced</option>
+    <option value="2">Beautiful</option>
+  </select>
+  <label>OpenAI API Key</label><input id="s-openai" type="password" placeholder="sk-...">
+  <label>GitHub Token</label><input id="s-github" type="password" placeholder="ghp_...">
+  <label>Sound</label>
+  <select id="s-sound"><option value="1">On</option><option value="0">Off</option></select>
+  <hr style="margin:10px 0;border-color:#333;">
+  <h2 style="font-size:13px;color:#aa44ff;">🔭 Architect's Chamber</h2>
+  <div id="architect-panel">
+    <div class="slider-row"><label>Profit → Love Advantage</label><input type="range" min="1.0" max="2.0" step="0.05" value="1.3" oninput="PLT.profitLoveAdv=parseFloat(this.value);this.nextElementSibling.textContent=this.value" id="arch-pl"><span>1.3</span></div>
+    <div class="slider-row"><label>Love → Tax Advantage</label><input type="range" min="1.0" max="2.0" step="0.05" value="1.3" oninput="PLT.loveTaxAdv=parseFloat(this.value);this.nextElementSibling.textContent=this.value"><span>1.3</span></div>
+    <div class="slider-row"><label>Tax → Profit Advantage</label><input type="range" min="1.0" max="2.0" step="0.05" value="1.3" oninput="PLT.taxProfitAdv=parseFloat(this.value);this.nextElementSibling.textContent=this.value"><span>1.3</span></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-gold" onclick="saveSettings()">💾 Save</button>
+    <button class="btn btn-blue" onclick="backupData()">⬇ Backup</button>
+    <button class="btn btn-grey" onclick="triggerProphecy()">🔭 Prophecy</button>
+  </div>
+</div>
+
+<!-- CAPTURE MINIGAME -->
+<div class="panel" id="capture-panel">
+  <span class="close-btn" onclick="closePanel('capture-panel')">✕</span>
+  <h2>🔮 Capture Soul</h2>
+  <p style="font-size:11px;color:#aaa;margin-bottom:10px;">Tap/click the button when the ring is small!</p>
+  <div style="text-align:center;margin:10px 0;">
+    <div id="capture-ring" style="width:80px;height:80px;border-radius:50%;border:4px solid #ffaa00;margin:0 auto;transition:width .1s,height .1s;"></div>
+  </div>
+  <p id="capture-feedback" style="text-align:center;font-size:12px;color:#aaa;min-height:18px;"></p>
+  <div class="btn-row" style="justify-content:center;">
+    <button class="btn btn-gold" id="capture-btn" onclick="doCapture()">🎯 CATCH!</button>
+  </div>
+</div>
+
+<!-- BUILDING PICKER -->
+<div class="panel" id="build-panel">
+  <span class="close-btn" onclick="closePanel('build-panel')">✕</span>
+  <h2>🏗 Place Building</h2>
+  <div id="build-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+</div>
+
+<!-- VILLAGE PANEL -->
+<div class="panel" id="village-panel">
+  <span class="close-btn" onclick="closePanel('village-panel')">✕</span>
+  <h2>🏘 Village</h2>
+  <div id="village-storage"></div>
+  <div class="btn-row">
+    <button class="btn btn-gold" onclick="depositToVillage()">⬆ Deposit</button>
+    <button class="btn btn-grey" onclick="withdrawFromVillage()">⬇ Withdraw</button>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
+import { Water } from 'three/addons/objects/Water.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+
+// ─────────────────────────────────────────────
+// GLOBAL STATE
+// ─────────────────────────────────────────────
+window.PLT = { profit:500, love:500, tax:500, profitLoveAdv:1.3, loveTaxAdv:1.3, taxProfitAdv:1.3 };
+window.PLAYER = { level:1, xp:0, xpNext:100, hp:100, maxHp:100, energy:80, hunger:65, social:50 };
+window.SOULS = [];
+window.PARTY = [];
+window.QUESTS = [];
+window.AGENTS = [];
+window.AUTOMATIONS = [];
+window.BUILDINGS = [];
+window.UNITS = [];
+window.ENEMY_UNITS = [];
+window.VILLAGE = { storage:{ profit:0, love:0, tax:0 }, heartLevel:1 };
+window.STATE = { combat:false, buildMode:false, buildType:null, captureActive:false, quality:1 };
+
+const REGIONS = [
+  { name:"Forge Lands", biome:"volcanic", level:[1,10], color:"#ff6622", creatures:["Iron Golem","Ember Fox"] },
+  { name:"Code Canyon", biome:"digital", level:[5,15], color:"#44aaff", creatures:["Byte Slug","Logic Drake"] },
+  { name:"Memory Forest", biome:"mystical", level:[8,20], color:"#44dd88", creatures:["Lumen Sprite","Echo Wolf"] },
+  { name:"Crimson Desert", biome:"arid", level:[12,25], color:"#dd4444", creatures:["Sand Titan","Dusk Scorpion"] },
+  { name:"Digital Wasteland", biome:"ruined", level:[18,30], color:"#aaaaaa", creatures:["Null Wraith","Glitch Hydra"] },
+  { name:"Soul Sanctum", biome:"ethereal", level:[25,40], color:"#aa44ff", creatures:["Astral Phoenix","Void Lich"] },
+];
+
+const FACTIONS = [
+  { name:"Merchants Guild", rep:0, bonus:"Prices -10%" },
+  { name:"Forest Spirits", rep:0, bonus:"Healing +20%" },
+  { name:"Iron Council", rep:0, bonus:"Units +15% armor" },
+  { name:"Arcane Order", rep:0, bonus:"Special abilities +25%" },
+  { name:"Shadow Market", rep:0, bonus:"Tax income +30%" },
+  { name:"Soul Collective", rep:0, bonus:"XP gain +20%" },
+];
+
+const BUILDING_DEFS = [
+  { id:"town_hall",   name:"Town Hall",    cost:{profit:200,love:100,tax:50},  icon:"🏛", desc:"Core building" },
+  { id:"forge",       name:"Forge",        cost:{profit:150,love:50,tax:50},   icon:"⚒", desc:"Unlocks upgrades" },
+  { id:"market",      name:"Market",       cost:{profit:100,love:100,tax:100}, icon:"🏪", desc:"Trade resources" },
+  { id:"barracks",    name:"Barracks",     cost:{profit:120,love:80,tax:40},   icon:"⚔️", desc:"Train units" },
+  { id:"farm",        name:"Farm",         cost:{profit:60,love:40,tax:20},    icon:"🌾", desc:"Passive PLT income" },
+  { id:"tower",       name:"Tower",        cost:{profit:80,love:0,tax:80},     icon:"🗼", desc:"Auto-attacks enemies" },
+  { id:"blacksmith",  name:"Blacksmith",   cost:{profit:100,love:0,tax:100},   icon:"🔨", desc:"Weapon upgrades" },
+  { id:"mage_tower",  name:"Mage Tower",   cost:{profit:80,love:120,tax:40},   icon:"🔮", desc:"Ranged magic units" },
+  { id:"breeding",    name:"Breeding Den", cost:{profit:100,love:150,tax:50},  icon:"🥚", desc:"Breed creatures" },
+  { id:"monument",    name:"Monument",     cost:{profit:200,love:200,tax:200}, icon:"🗿", desc:"Hero abilities boost" },
+  { id:"exchange",    name:"Exchange",     cost:{profit:150,love:50,tax:150},  icon:"💱", desc:"PLT conversion" },
+  { id:"vault",       name:"Vault",        cost:{profit:0,love:0,tax:300},     icon:"🏦", desc:"Tax storage +50%" },
+];
+
+const PROPHECIES = [
+  "The Tower rises where souls converge.",
+  "Profit and Love shall forge the bridge eternal.",
+  "Three become one when the Tax is balanced.",
+  "The Grand Weaver watches through the fog of war.",
+  "When the Architect sleeps, the world rebuilds itself.",
+  "Seek the Soul Sanctum before the Null Wraith awakens.",
+  "One shiny soul carries the memory of a thousand worlds.",
+  "The harvest of Code Canyon feeds the armies of tomorrow.",
+];
+
+const AGENT_TYPES = ["Code","Content","Research","Trading","Strategy","Analyst"];
+
+// ─────────────────────────────────────────────
+// PLT HELPERS
+// ─────────────────────────────────────────────
+function pltAdvantage(atk, def) {
+  if (atk==='profit' && def==='love')   return PLT.profitLoveAdv;
+  if (atk==='love'   && def==='tax')    return PLT.loveTaxAdv;
+  if (atk==='tax'    && def==='profit') return PLT.taxProfitAdv;
+  if (atk==='love'   && def==='profit') return 1/PLT.profitLoveAdv;
+  if (atk==='tax'    && def==='love')   return 1/PLT.loveTaxAdv;
+  if (atk==='profit' && def==='tax')    return 1/PLT.taxProfitAdv;
+  return 1.0;
+}
+function spendPLT(p,l,t) {
+  if (PLT.profit<p||PLT.love<l||PLT.tax<t) return false;
+  PLT.profit-=p; PLT.love-=l; PLT.tax-=t; updateTopBar(); return true;
+}
+function gainPLT(p,l,t) { PLT.profit+=p; PLT.love+=l; PLT.tax+=t; updateTopBar(); }
+function updateTopBar() {
+  document.getElementById('t-profit').textContent = Math.floor(PLT.profit);
+  document.getElementById('t-love').textContent   = Math.floor(PLT.love);
+  document.getElementById('t-tax').textContent    = Math.floor(PLT.tax);
+}
+
+// ─────────────────────────────────────────────
+// XP / LEVEL
+// ─────────────────────────────────────────────
+function gainXP(amount) {
+  PLAYER.xp += amount;
+  while (PLAYER.xp >= PLAYER.xpNext) {
+    PLAYER.xp -= PLAYER.xpNext;
+    PLAYER.level++;
+    PLAYER.xpNext = Math.floor(PLAYER.xpNext * 1.4);
+    ticker(`🎉 Level up! You are now level ${PLAYER.level}!`,'profit');
+    gainPLT(50,50,50);
+  }
+  document.getElementById('level-badge').textContent = PLAYER.level;
+  document.getElementById('xp-bar').style.width = Math.min(100,(PLAYER.xp/PLAYER.xpNext*100))+'%';
+}
+
+// ─────────────────────────────────────────────
+// TICKER
+// ─────────────────────────────────────────────
+function ticker(msg, type='profit') {
+  const el = document.createElement('div');
+  el.className = `ticker-item ${type}`;
+  el.textContent = msg;
+  const t = document.getElementById('soul-ticker');
+  t.insertBefore(el, t.firstChild);
+  if (t.children.length > 8) t.removeChild(t.lastChild);
+  setTimeout(()=>el.remove(), 8000);
+}
+window.ticker = ticker;
+
+// ─────────────────────────────────────────────
+// PANEL SYSTEM
+// ─────────────────────────────────────────────
+window.openPanel = function(id) {
+  closeAllPanels();
+  document.getElementById(id).style.display='block';
+  document.getElementById('overlay-bg').style.display='block';
+  if (id==='quest-panel') renderQuests();
+  if (id==='agent-panel') renderAgents();
+  if (id==='world-panel') renderWorld();
+  if (id==='party-panel') { document.getElementById('party-panel').style.display='flex'; document.getElementById('overlay-bg').style.display='none'; }
+  if (id==='capture-panel') startCapture();
+  if (id==='build-panel') renderBuildList();
+  if (id==='village-panel') renderVillage();
+};
+window.closePanel = function(id) {
+  document.getElementById(id).style.display='none';
+  document.getElementById('overlay-bg').style.display='none';
+};
+window.closeAllPanels = function() {
+  document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+  document.getElementById('overlay-bg').style.display='none';
+  document.getElementById('action-wheel').style.display='none';
+};
+
+// ─────────────────────────────────────────────
+// ACTION WHEEL
+// ─────────────────────────────────────────────
+window.actionWheelSelect = function(action) {
+  document.getElementById('action-wheel').style.display='none';
+  if (action==='forge') openPanel('forge-soul-panel');
+  if (action==='quest') openPanel('quest-panel');
+  if (action==='capture') openPanel('capture-panel');
+  if (action==='agent') openPanel('agent-panel');
+};
+
+// ─────────────────────────────────────────────
+// FORGE SOUL
+// ─────────────────────────────────────────────
+window.forgeSoul = function() {
+  const name = document.getElementById('fs-name').value.trim() || 'Unnamed';
+  const role = document.getElementById('fs-role').value.trim() || 'Wanderer';
+  const essence = document.getElementById('fs-essence').value.trim();
+  const p = parseInt(document.getElementById('ps-profit').value);
+  const l = parseInt(document.getElementById('ps-love').value);
+  const t = parseInt(document.getElementById('ps-tax').value);
+  if (!spendPLT(p,l,t)) { alert('Not enough PLT!'); return; }
+  const words = essence.split(/\s+/).filter(Boolean);
+  const type = p>=l&&p>=t?'profit':(l>=t?'love':'tax');
+  const soul = { id:Date.now(), name, role, type, essence:essence.slice(0,200), plt:{p,l,t},
+    level:1, xp:0, memories:[], awakened:false,
+    ivs:{ hp:rng(32),atk:rng(32),def:rng(32),spd:rng(32),sp_atk:rng(32),sp_def:rng(32) },
+    nature:['Hardy','Bold','Brave','Calm','Timid','Rash','Gentle','Naive'][rng(8)],
+    shiny: Math.random()<0.01,
+    created: Date.now() };
+  SOULS.push(soul);
+  saveSouls();
+  ticker(`${soul.shiny?'✨':''}Soul forged: ${name} the ${role} [${type}]`, type);
+  gainXP(30);
+  closePanel('forge-soul-panel');
+  addSoulToWorld(soul);
+};
+function rng(n){ return Math.floor(Math.random()*n); }
+
+// ─────────────────────────────────────────────
+// COMBAT
+// ─────────────────────────────────────────────
+const COMBAT = { pHp:100, pMaxHp:100, eHp:100, eMaxHp:100, pType:'profit', eType:'love',
+  combo:0, superMeter:0, limitMeter:0, active:false, log:[] };
+
+window.initCombat = function(eName='Wild Soul', eType=['profit','love','tax'][rng(3)], eHp=80+rng(40)) {
+  COMBAT.pHp = PLAYER.maxHp; COMBAT.pMaxHp = PLAYER.maxHp;
+  COMBAT.eHp = eHp; COMBAT.eMaxHp = eHp;
+  COMBAT.pType = 'profit'; COMBAT.eType = eType;
+  COMBAT.combo = 0; COMBAT.superMeter = 0; COMBAT.limitMeter = 0;
+  COMBAT.active = true; COMBAT.log = [];
+  document.getElementById('e-name').textContent = eName;
+  document.getElementById('limit-break-btn').style.display='none';
+  document.getElementById('fatality-prompt').style.display='none';
+  updateCombatUI();
+};
+
+window.combatMove = function(move) {
+  if (!COMBAT.active) return;
+  if (move==='fatality' && COMBAT.eHp > COMBAT.eMaxHp*0.2) { combatLog('Not weak enough for Fatality!'); return; }
+  const moves = {
+    punch:   { dmg:[8,14], super:10, label:'Punch' },
+    kick:    { dmg:[10,18], super:12, label:'Kick' },
+    special: { dmg:[15,25], super:20, label:'Special' },
+    ultimate:{ dmg: COMBAT.superMeter>=100 ? [40,60] : [5,10], super:0, label:'Ultimate' },
+    fatality:{ dmg:[999,999], super:0, label:'FATALITY' },
+  };
+  const m = moves[move];
+  if (!m) return;
+  if (move==='ultimate' && COMBAT.superMeter<100) { combatLog('Not enough super!'); return; }
+  if (move==='ultimate') COMBAT.superMeter=0;
+
+  const adv = pltAdvantage(COMBAT.pType, COMBAT.eType);
+  const raw = m.dmg[0]+rng(m.dmg[1]-m.dmg[0]+1);
+  const dmg = Math.round(raw*adv);
+  COMBAT.eHp = Math.max(0, COMBAT.eHp-dmg);
+  COMBAT.combo++;
+  COMBAT.superMeter = Math.min(100, COMBAT.superMeter+m.super);
+  COMBAT.limitMeter = Math.min(100, COMBAT.limitMeter+5);
+
+  const advTxt = adv>1?' 💥SUPER EFFECTIVE!':adv<1?' ⬇Not very effective':'';
+  combatLog(`${m.label}: ${dmg} dmg${advTxt}`);
+  if (move==='fatality') { combatLog('☠ FATALITY! FLAWLESS VICTORY!'); COMBAT.combo=0; endCombatWin(); return; }
+  document.getElementById('combo-display').textContent = COMBAT.combo>1?`${COMBAT.combo}x COMBO!`:'';
+
+  if (COMBAT.eHp <= 0) { endCombatWin(); return; }
+  if (COMBAT.eHp <= COMBAT.eMaxHp*0.2) document.getElementById('fatality-prompt').style.display='block';
+  document.getElementById('limit-break-btn').style.display = COMBAT.limitMeter>=100?'block':'none';
+
+  // Enemy counter
+  setTimeout(()=>{
+    if (!COMBAT.active) return;
+    const eDmg = Math.round((6+rng(10))/pltAdvantage(COMBAT.eType,COMBAT.pType));
+    COMBAT.pHp = Math.max(0, COMBAT.pHp-eDmg);
+    COMBAT.limitMeter = Math.min(100, COMBAT.limitMeter+8);
+    combatLog(`Enemy attacks: ${eDmg} dmg`);
+    if (COMBAT.pHp<=0) endCombatLose();
+    updateCombatUI();
+  }, 400);
+
+  updateCombatUI();
+};
+
+window.triggerLimitBreak = function() {
+  if (COMBAT.limitMeter<100) return;
+  COMBAT.limitMeter=0;
+  const dmg=50+rng(30);
+  COMBAT.eHp=Math.max(0,COMBAT.eHp-dmg);
+  combatLog(`💥 LIMIT BREAK: ${dmg} dmg!`);
+  document.getElementById('limit-break-btn').style.display='none';
+  if (COMBAT.eHp<=0) { endCombatWin(); return; }
+  updateCombatUI();
+};
+
+function endCombatWin() {
+  COMBAT.active=false;
+  const xpGain=20+rng(30);
+  const pReward=10+rng(20);
+  gainXP(xpGain);
+  gainPLT(pReward,pReward,pReward);
+  combatLog(`Victory! +${xpGain} XP, +${pReward} PLT each`);
+  ticker('⚔️ Victory!','profit');
+  setTimeout(()=>closePanel('combat-overlay'),2500);
+}
+window.endCombat = function() { COMBAT.active=false; closePanel('combat-overlay'); };
+function endCombatLose() { COMBAT.active=false; combatLog('Defeated...'); ticker('💀 Defeated!','tax'); }
+
+function updateCombatUI() {
+  document.getElementById('p-hp-bar').style.width=(COMBAT.pHp/COMBAT.pMaxHp*100)+'%';
+  document.getElementById('e-hp-bar').style.width=(COMBAT.eHp/COMBAT.eMaxHp*100)+'%';
+  document.getElementById('p-hp-val').textContent=COMBAT.pHp;
+  document.getElementById('e-hp-val').textContent=COMBAT.eHp;
+  document.getElementById('super-meter').style.width=COMBAT.superMeter+'%';
+  document.getElementById('limit-break-bar').style.width=COMBAT.limitMeter+'%';
+}
+function combatLog(msg) {
+  COMBAT.log.push(msg);
+  const el = document.getElementById('combat-log');
+  el.innerHTML = COMBAT.log.slice(-6).reverse().map(l=>`<div>${l}</div>`).join('');
+}
+
+// ─────────────────────────────────────────────
+// QUESTS
+// ─────────────────────────────────────────────
+const QUEST_TEMPLATES = [
+  { type:'kill',   title:'Eliminate Threats',     desc:'Defeat 3 enemy units.',   goal:3,  reward:{p:30,l:10,t:10,xp:40} },
+  { type:'gather', title:'Resource Run',           desc:'Collect 100 PLT total.',  goal:100,reward:{p:20,l:20,t:20,xp:30} },
+  { type:'build',  title:'Expand the Settlement',  desc:'Place 2 buildings.',      goal:2,  reward:{p:50,l:30,t:20,xp:60} },
+  { type:'forge',  title:'Soul Weaving',           desc:'Forge 2 souls.',          goal:2,  reward:{p:10,l:40,t:10,xp:35} },
+  { type:'explore',title:'Scout the Regions',      desc:'Explore 3 regions.',      goal:3,  reward:{p:20,l:20,t:40,xp:45} },
+];
+
+window.generateQuest = function() {
+  if (QUESTS.length>=6) { alert('Quest log full! Complete some first.'); return; }
+  const t = QUEST_TEMPLATES[rng(QUEST_TEMPLATES.length)];
+  QUESTS.push({ ...t, id:Date.now(), progress:0, done:false });
+  renderQuests();
+  ticker(`📜 New Quest: ${t.title}`,'love');
+};
+
+function progressQuest(type, amount=1) {
+  QUESTS.forEach(q=>{ if (!q.done&&q.type===type) { q.progress=Math.min(q.goal,q.progress+amount); if(q.progress>=q.goal){ q.done=true; gainPLT(q.reward.p,q.reward.l,q.reward.t); gainXP(q.reward.xp); ticker(`✅ Quest complete: ${q.title}`,'profit'); } } });
+}
+
+function renderQuests() {
+  const el = document.getElementById('quest-list');
+  if (!QUESTS.length) { el.innerHTML='<p style="color:#555;font-size:11px">No active quests. Generate one!</p>'; return; }
+  el.innerHTML = QUESTS.map(q=>`
+    <div class="quest-item">
+      <h4>${q.done?'✅':''} ${q.title}</h4>
+      <p>${q.desc} ${q.done?'<b style="color:#44ff88">COMPLETE</b>':''}</p>
+      <div class="quest-progress"><div class="quest-progress-bar" style="width:${Math.min(100,q.progress/q.goal*100)}%"></div></div>
+      <p style="font-size:9px;color:#555;margin-top:2px">${q.progress}/${q.goal}</p>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────
+// AGENTS
+// ─────────────────────────────────────────────
+window.buyAgent = function() {
+  if (!spendPLT(50,0,0)) { alert('Need 50 Profit'); return; }
+  const type = AGENT_TYPES[rng(AGENT_TYPES.length)];
+  const agent = { id:Date.now(), name:`${type} Agent #${AGENTS.length+1}`, type,
+    skills:{code:1,content:1,research:1,analyze:1}, level:1, xp:0, history:[], status:'idle', autoInterval:null };
+  AGENTS.push(agent);
+  renderAgents();
+  ticker(`🤖 Hired ${agent.name}`,'profit');
+};
+
+async function runAgentTask(agent, task) {
+  agent.status='working';
+  renderAgents();
+  const apiKey = localStorage.getItem('gt_openai_key');
+  let result;
+  if (apiKey) {
+    try {
+      const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+        method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},
+        body: JSON.stringify({ model:'gpt-4o', messages:[{role:'user',content:`You are a ${agent.type} agent. Task: ${task}`}], max_tokens:200 })
+      });
+      const data = await resp.json();
+      result = data.choices?.[0]?.message?.content || 'No response';
+    } catch(e) { result = `Error: ${e.message}`; }
+  } else {
+    result = `[Demo] ${agent.name} completed: ${task}. (Add OpenAI key in Settings for real results)`;
+  }
+  agent.history.push({ task, result, time:Date.now() });
+  agent.xp += 10;
+  if (agent.xp >= agent.level*20) { agent.level++; agent.xp=0; }
+  agent.status='idle';
+  gainPLT(5,5,5);
+  renderAgents();
+  ticker(`🤖 ${agent.name} finished task`,'tax');
+}
+
+window.buyAgent = window.buyAgent;
+
+function renderAgents() {
+  const el = document.getElementById('agent-list');
+  if (!AGENTS.length) { el.innerHTML='<p style="color:#555;font-size:11px">No agents. Hire one!</p>'; return; }
+  el.innerHTML = AGENTS.map((a,i)=>`
+    <div class="agent-card">
+      <h4>${a.name} <span style="font-size:9px;color:${a.status==='working'?'#ffaa00':'#555'}">[${a.status}]</span></h4>
+      <div class="agent-status">Level ${a.level} | XP ${a.xp}/${a.level*20}</div>
+      <div class="agent-skills">${Object.entries(a.skills).map(([k,v])=>`<span class="skill-badge">${k} ${v}</span>`).join('')}</div>
+      <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap;">
+        <button class="btn btn-gold" style="font-size:10px;padding:4px 8px" onclick="runAgentTask(AGENTS[${i}],'write code for a PLT feature')">Run Task</button>
+        <button class="btn btn-blue" style="font-size:10px;padding:4px 8px" onclick="startAutomate(${i})">Auto</button>
+        <button class="btn btn-grey" style="font-size:10px;padding:4px 8px" onclick="showAgentLog(${i})">Log</button>
+      </div>
+    </div>`).join('');
+  const hub = document.getElementById('auto-hub');
+  if (!AUTOMATIONS.length) { hub.innerHTML='<p style="color:#555;font-size:11px">No automations running.</p>'; return; }
+  hub.innerHTML = AUTOMATIONS.map((a,i)=>`<div style="font-size:11px;color:#aaa;margin-bottom:4px;">${a.agentName}: every ${a.interval}s <button class="btn btn-red" style="padding:2px 6px;font-size:10px" onclick="stopAuto(${i})">Stop</button></div>`).join('');
+}
+
+window.startAutomate = function(idx) {
+  const a = AGENTS[idx];
+  const secs = parseInt(prompt(`Run ${a.name} every N seconds:`, '30'));
+  if (!secs||secs<10) return;
+  const auto = { agentName:a.name, interval:secs, id:setInterval(()=>runAgentTask(a,'automated PLT task'),secs*1000) };
+  AUTOMATIONS.push(auto);
+  renderAgents();
+};
+window.stopAuto = function(idx) { clearInterval(AUTOMATIONS[idx].id); AUTOMATIONS.splice(idx,1); renderAgents(); };
+window.showAgentLog = function(idx) {
+  const a = AGENTS[idx];
+  const last = a.history.slice(-3).map(h=>`<b>${h.task}</b><br><span style="color:#aaa">${h.result.slice(0,100)}...</span>`).join('<hr style="border-color:#333">');
+  alert(last || 'No task history yet.');
+};
+
+// ─────────────────────────────────────────────
+// WORLD / REGIONS / FACTIONS
+// ─────────────────────────────────────────────
+function renderWorld() {
+  document.getElementById('region-list').innerHTML = REGIONS.map(r=>`
+    <div style="background:#111;border-radius:6px;padding:8px;margin-bottom:6px;border-left:3px solid ${r.color}">
+      <b style="color:${r.color}">${r.name}</b> <span style="font-size:10px;color:#555">(${r.biome}, Lv${r.level[0]}-${r.level[1]})</span>
+      <div style="font-size:10px;color:#aaa;margin-top:2px">Creatures: ${r.creatures.join(', ')}</div>
+      <button class="btn btn-grey" style="font-size:10px;padding:3px 8px;margin-top:4px" onclick="exploreRegion('${r.name}')">🔍 Explore</button>
+    </div>`).join('');
+  document.getElementById('faction-list').innerHTML = FACTIONS.map((f,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:11px;">
+      <span style="width:130px;color:#ccc">${f.name}</span>
+      <div style="flex:1;height:6px;background:#333;border-radius:3px;overflow:hidden;"><div style="width:${Math.max(0,Math.min(100,(f.rep+100)/2))}%;height:100%;background:#ffaa00;"></div></div>
+      <span style="font-size:9px;color:#555">${f.rep}</span>
+      <button class="btn btn-grey" style="padding:2px 6px;font-size:10px" onclick="interact_faction(${i})">Talk</button>
+    </div>`).join('');
+}
+
+window.exploreRegion = function(name) {
+  const r = REGIONS.find(x=>x.name===name);
+  const roll = Math.random();
+  if (roll < 0.35) {
+    const c = r.creatures[rng(r.creatures.length)];
+    const hp = 40+rng(60);
+    ticker(`🐾 Wild ${c} appeared!`, 'love');
+    closePanel('world-panel');
+    initCombat(c, ['profit','love','tax'][rng(3)], hp);
+    openPanel('combat-overlay');
+  } else if (roll < 0.65) {
+    const gain = 10+rng(20);
+    gainPLT(gain,gain,gain);
+    ticker(`💎 Found resources in ${name}: +${gain} each`,'profit');
+  } else if (roll < 0.85) {
+    const fi = rng(FACTIONS.length);
+    FACTIONS[fi].rep+=5;
+    ticker(`🤝 ${FACTIONS[fi].name} reputation +5`,'love');
+  } else {
+    ticker(`🌫 Nothing found in ${name}...`,'tax');
+  }
+  gainXP(15);
+  progressQuest('explore');
+};
+
+window.interact_faction = function(i) {
+  const f = FACTIONS[i];
+  if (spendPLT(20,20,20)) { f.rep+=10; ticker(`🏛 Paid tribute to ${f.name} (+10 rep)`,'love'); renderWorld(); }
+  else alert('Need 20 of each PLT');
+};
+
+// ─────────────────────────────────────────────
+// BUILDINGS
+// ─────────────────────────────────────────────
+function renderBuildList() {
+  document.getElementById('build-list').innerHTML = BUILDING_DEFS.map(b=>`
+    <div style="background:#111;border:1px solid #333;border-radius:8px;padding:8px;width:130px;cursor:pointer" onclick="selectBuild('${b.id}')">
+      <div style="font-size:20px;text-align:center">${b.icon}</div>
+      <div style="font-size:11px;color:#ffaa00;text-align:center">${b.name}</div>
+      <div style="font-size:9px;color:#555;text-align:center">${b.desc}</div>
+      <div style="font-size:9px;color:#aaa;text-align:center;margin-top:3px">💰${b.cost.profit} ❤️${b.cost.love} ⚖️${b.cost.tax}</div>
+    </div>`).join('');
+}
+
+window.selectBuild = function(id) {
+  const def = BUILDING_DEFS.find(b=>b.id===id);
+  if (!spendPLT(def.cost.profit, def.cost.love, def.cost.tax)) { alert('Not enough PLT!'); return; }
+  closePanel('build-panel');
+  STATE.buildMode=true; STATE.buildType=id;
+  document.getElementById('build-ghost-label').style.display='block';
+  document.getElementById('build-ghost-label').textContent=`📦 Click to place ${def.name}`;
+  ticker(`🏗 Placing ${def.name}...`,'profit');
+  progressQuest('build');
+};
+
+function placeBuilding(x,z) {
+  if (!STATE.buildMode) return;
+  const def = BUILDING_DEFS.find(b=>b.id===STATE.buildType);
+  const b = { id:Date.now(), type:STATE.buildType, def, x, z, level:1 };
+  BUILDINGS.push(b);
+  STATE.buildMode=false; STATE.buildType=null;
+  document.getElementById('build-ghost-label').style.display='none';
+  spawnBuildingMesh(b);
+  ticker(`${def.icon} ${def.name} placed!`,'profit');
+  gainXP(20);
+}
+
+// ─────────────────────────────────────────────
+// VILLAGE
+// ─────────────────────────────────────────────
+function renderVillage() {
+  document.getElementById('village-storage').innerHTML = `
+    <div style="font-size:12px;margin-bottom:8px;">Heart Level: ❤️ ${VILLAGE.heartLevel}</div>
+    <div style="font-size:11px;color:#aaa">Stored:</div>
+    <div style="font-size:11px">💰 ${VILLAGE.storage.profit} &nbsp;❤️ ${VILLAGE.storage.love} &nbsp;⚖️ ${VILLAGE.storage.tax}</div>`;
+}
+window.depositToVillage = function() {
+  const amt=20;
+  if (!spendPLT(amt,amt,amt)) { alert('Need 20 each'); return; }
+  VILLAGE.storage.profit+=amt; VILLAGE.storage.love+=amt; VILLAGE.storage.tax+=amt;
+  VILLAGE.heartLevel = Math.floor((VILLAGE.storage.profit+VILLAGE.storage.love+VILLAGE.storage.tax)/100)+1;
+  renderVillage();
+};
+window.withdrawFromVillage = function() {
+  const amt=10;
+  if (VILLAGE.storage.profit<amt) { alert('Not enough in village'); return; }
+  VILLAGE.storage.profit-=amt; VILLAGE.storage.love-=amt; VILLAGE.storage.tax-=amt;
+  gainPLT(amt,amt,amt);
+  renderVillage();
+};
+
+// ─────────────────────────────────────────────
+// CAPTURE MINIGAME
+// ─────────────────────────────────────────────
+let captureAnimId = null, captureSize = 150, captureDir = -1;
+window.startCapture = function() {
+  captureSize=150; captureDir=-1;
+  document.getElementById('capture-feedback').textContent='';
+  document.getElementById('capture-btn').disabled=false;
+  if (captureAnimId) cancelAnimationFrame(captureAnimId);
+  function step() {
+    captureSize += captureDir*0.8;
+    if (captureSize<20) captureDir=1;
+    if (captureSize>150) captureDir=-1;
+    const ring = document.getElementById('capture-ring');
+    if (ring) { ring.style.width=captureSize+'px'; ring.style.height=captureSize+'px'; }
+    captureAnimId=requestAnimationFrame(step);
+  }
+  step();
+};
+window.doCapture = function() {
+  cancelAnimationFrame(captureAnimId);
+  const catchRate = Math.max(0, 1-(captureSize-20)/(150-20));
+  const success = Math.random() < catchRate;
+  document.getElementById('capture-btn').disabled=true;
+  if (success) {
+    document.getElementById('capture-feedback').textContent='✅ Captured!';
+    gainXP(25); gainPLT(15,15,15);
+    ticker('🔮 Soul captured!','love');
+    setTimeout(()=>closePanel('capture-panel'),1200);
+  } else {
+    document.getElementById('capture-feedback').textContent='❌ Escaped!';
+    setTimeout(()=>startCapture(),800);
+  }
+};
+
+// ─────────────────────────────────────────────
+// PROPHECY
+// ─────────────────────────────────────────────
+window.triggerProphecy = function() {
+  const p = PROPHECIES[rng(PROPHECIES.length)];
+  const el = document.getElementById('prophecy-banner');
+  el.textContent='🔭 '+p;
+  el.style.display='block';
+  setTimeout(()=>el.style.display='none', 5000);
+  ticker('🔭 Oracle speaks...','love');
+};
+
+// ─────────────────────────────────────────────
+// SETTINGS / SAVE / BACKUP
+// ─────────────────────────────────────────────
+window.saveSettings = function() {
+  const k = document.getElementById('s-openai').value;
+  if (k) localStorage.setItem('gt_openai_key', k);
+  const g = document.getElementById('s-github').value;
+  if (g) localStorage.setItem('gt_github_key', g);
+  saveSouls();
+  ticker('💾 Settings saved','tax');
+  closePanel('settings-panel');
+};
+window.backupData = function() {
+  const data = JSON.stringify({ PLT, PLAYER, SOULS, QUESTS, BUILDINGS, VILLAGE, FACTIONS });
+  const a = document.createElement('a');
+  a.href='data:text/json;charset=utf-8,'+encodeURIComponent(data);
+  a.download='grandtower-backup.json';
+  a.click();
+};
+function saveSouls() { try { localStorage.setItem('gt_souls', JSON.stringify(SOULS)); } catch(e){} }
+function loadSouls() {
+  try {
+    const s = JSON.parse(localStorage.getItem('gt_souls')||'[]');
+    SOULS.push(...s);
+    s.forEach(addSoulToWorld);
+  } catch(e){}
+}
+
+// ─────────────────────────────────────────────
+// NEEDS / MOODLETS
+// ─────────────────────────────────────────────
+function updateNeeds() {
+  PLAYER.energy = Math.max(0, PLAYER.energy-0.05);
+  PLAYER.hunger  = Math.max(0, PLAYER.hunger-0.08);
+  PLAYER.social  = Math.max(0, PLAYER.social-0.03);
+  document.getElementById('nb-energy').style.width = PLAYER.energy+'%';
+  document.getElementById('nb-hunger').style.width  = PLAYER.hunger+'%';
+  document.getElementById('nb-social').style.width  = PLAYER.social+'%';
+  const moodlets = [];
+  if (PLAYER.energy>70) moodlets.push('😊');
+  else if (PLAYER.energy<20) moodlets.push('😴');
+  if (PLAYER.hunger>70) moodlets.push('😋');
+  else if (PLAYER.hunger<20) moodlets.push('😢');
+  if (PLAYER.social>70) moodlets.push('🥳');
+  else if (PLAYER.social<20) moodlets.push('😠');
+  document.getElementById('moodlets').innerHTML = (moodlets.length?moodlets:['😐']).map(m=>`<span class="moodlet">${m}</span>`).join('');
+}
+
+// ─────────────────────────────────────────────
+// PLT PASSIVE INCOME
+// ─────────────────────────────────────────────
+function passiveIncome() {
+  const farms = BUILDINGS.filter(b=>b.type==='farm').length;
+  const income = 2 + farms*3;
+  gainPLT(income, income, income);
+  PLAYER.social = Math.min(100, PLAYER.social+1);
+}
+
+// ─────────────────────────────────────────────
+// THREE.JS WORLD
+// ─────────────────────────────────────────────
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x050b1a, 0.01);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 800);
+camera.position.set(0, 18, 30);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.4;
+document.body.insertBefore(renderer.domElement, document.body.firstChild);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0,2,0);
+controls.maxPolarAngle = Math.PI/2.1;
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+// Lights
+const ambient = new THREE.AmbientLight(0x304060, 0.5);
+scene.add(ambient);
+const hemi = new THREE.HemisphereLight(0x87ceeb, 0x4a6741, 0.7);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffdd99, 1.2);
+sun.position.set(30,20,10);
+sun.castShadow=true;
+sun.shadow.mapSize.width=sun.shadow.mapSize.height=2048;
+sun.shadow.camera.left=-40; sun.shadow.camera.right=40;
+sun.shadow.camera.top=40;   sun.shadow.camera.bottom=-40;
+scene.add(sun);
+const fill = new THREE.PointLight(0xccaa88,0.4); fill.position.set(-10,5,-5); scene.add(fill);
+const rim  = new THREE.PointLight(0xffaa66,0.3); rim.position.set(8,6,-12);   scene.add(rim);
+
+// Sky
+let sky, skyUniforms;
+try {
+  sky = new Sky(); sky.scale.setScalar(500); scene.add(sky);
+  skyUniforms = sky.material.uniforms;
+  skyUniforms['turbidity'].value=10; skyUniforms['rayleigh'].value=2;
+  skyUniforms['mieCoefficient'].value=0.005; skyUniforms['mieDirectionalG'].value=0.8;
+} catch(e){}
+
+function updateSky(t) {
+  if (!skyUniforms) return;
+  const el=0.2+Math.sin(t*0.02)*0.12;
+  const sp = new THREE.Vector3(Math.cos(0.3)*Math.cos(el),Math.sin(el),Math.sin(0.3)*Math.cos(el));
+  skyUniforms['sunPosition'].value=sp;
+  sun.position.copy(sp.clone().multiplyScalar(60));
+}
+
+// Terrain
+function getHeight(x,z) {
+  let h=0;
+  h+=Math.sin(x*0.07)*Math.cos(z*0.07)*2.0;
+  h+=Math.sin(x*0.2)*0.8; h+=Math.cos(z*0.2)*0.8;
+  h+=Math.sin(x*0.5+z*0.3)*0.5;
+  return Math.max(0.2, h+3.0);
+}
+const tGeo = new THREE.PlaneGeometry(160,160,80,80);
+tGeo.rotateX(-Math.PI/2);
+const tPos = tGeo.attributes.position.array;
+for (let i=0;i<tPos.length/3;i++) tPos[i*3+1]=getHeight(tPos[i*3],tPos[i*3+2]);
+tGeo.computeVertexNormals();
+const tTex = new THREE.TextureLoader().load('https://threejs.org/examples/textures/terrain/grasslight-big.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(8,8);});
+const terrainMesh = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({map:tTex,roughness:0.8,metalness:0.05}));
+terrainMesh.castShadow=true; terrainMesh.receiveShadow=true; scene.add(terrainMesh);
+
+// Water
+let water;
+try {
+  const wGeo = new THREE.PlaneGeometry(200,200);
+  water = new Water(wGeo,{textureWidth:512,textureHeight:512,
+    waterNormals:new THREE.TextureLoader().load('https://threejs.org/examples/textures/waternormals.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;}),
+    sunColor:0xffffff,waterColor:0x3399ff,reflectivity:0.3,side:THREE.DoubleSide});
+  water.rotation.x=-Math.PI/2; water.position.y=-0.5;
+  scene.add(water);
+} catch(e){}
+
+// Vegetation (instanced - simplified for performance)
+const grassMat = new THREE.MeshStandardMaterial({color:0x5a8a3c,roughness:0.9});
+const trunkMat = new THREE.MeshStandardMaterial({color:0x8b5a2b,roughness:0.7});
+const foliageMat = new THREE.MeshStandardMaterial({color:0x3a7a2c,roughness:0.6});
+for (let i=0;i<600;i++){
+  const x=(Math.random()-0.5)*140, z=(Math.random()-0.5)*140;
+  const y=getHeight(x,z);
+  if (y>0.5&&y<5&&Math.random()<0.5){
+    const g=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.2,0.6,3),grassMat);
+    g.position.set(x,y+0.3,z); scene.add(g);
+  }
+}
+for (let i=0;i<200;i++){
+  const x=(Math.random()-0.5)*130,z=(Math.random()-0.5)*130;
+  const y=getHeight(x,z);
+  if (y>0.8&&y<4.5&&Math.random()<0.4){
+    const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.45,2,6),trunkMat);
+    tr.position.set(x,y+1,z); tr.castShadow=true; scene.add(tr);
+    const fo=new THREE.Mesh(new THREE.ConeGeometry(1.2,2,8),foliageMat);
+    fo.position.set(x,y+2.5,z); fo.castShadow=true; scene.add(fo);
+  }
+}
+
+// PLT Resource gems
+const gemMats = {profit:new THREE.MeshStandardMaterial({color:0xffaa44,metalness:0.9,emissive:0x442200,emissiveIntensity:0.4}),
+                 love:new THREE.MeshStandardMaterial({color:0xff88aa,emissive:0x441122,emissiveIntensity:0.4}),
+                 tax:new THREE.MeshStandardMaterial({color:0x88aaff,emissive:0x224466,emissiveIntensity:0.4})};
+const gemMeshes=[];
+const gemTypes=['profit','love','tax'];
+for (let i=0;i<80;i++){
+  const x=(Math.random()-0.5)*130,z=(Math.random()-0.5)*130;
+  const y=getHeight(x,z)+0.3;
+  const t=gemTypes[i%3];
+  let m;
+  if(t==='profit') m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.3,0),gemMats.profit);
+  else if(t==='love') m=new THREE.Mesh(new THREE.DodecahedronGeometry(0.28),gemMats.love);
+  else m=new THREE.Mesh(new THREE.ConeGeometry(0.28,0.5,5),gemMats.tax);
+  m.position.set(x,y,z); m.userData={type:t,value:8,collected:false};
+  m.castShadow=true; scene.add(m); gemMeshes.push(m);
+}
+
+// Player marker
+const playerGeo = new THREE.SphereGeometry(0.5,12,12);
+const playerMat = new THREE.MeshStandardMaterial({color:0xffaa00,emissive:0x442200,emissiveIntensity:0.3});
+const playerMesh = new THREE.Mesh(playerGeo,playerMat);
+playerMesh.castShadow=true; playerMesh.position.set(0,getHeight(0,0)+0.5,0); scene.add(playerMesh);
+
+// Wandering souls
+const soulMeshes=[];
+const soulCols={profit:0xffaa44,love:0xff88aa,tax:0x88aaff};
+for (let i=0;i<12;i++){
+  const t=gemTypes[i%3];
+  const sm=new THREE.Mesh(new THREE.SphereGeometry(0.4,16,16),new THREE.MeshStandardMaterial({color:soulCols[t],emissive:soulCols[t],emissiveIntensity:0.5,roughness:0.2}));
+  const lw=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.08,0.25),new THREE.MeshStandardMaterial({color:soulCols[t],emissive:soulCols[t],emissiveIntensity:0.3}));
+  const rw=lw.clone(); lw.position.set(-0.55,0.08,0); rw.position.set(0.55,0.08,0);
+  sm.add(lw); sm.add(rw);
+  const ang=(i/12)*Math.PI*2, rad=5+rng(8);
+  sm.position.set(Math.cos(ang)*rad,getHeight(Math.cos(ang)*rad,Math.sin(ang)*rad)+1,Math.sin(ang)*rad);
+  sm.userData={type:t,angle:ang,rad,speed:0.5+Math.random()*0.5};
+  scene.add(sm); soulMeshes.push(sm);
+  SOULS.push({id:Date.now()+i,name:`Soul${i+1}`,role:'Wanderer',type:t,level:1,xp:0,memories:[],awakened:false,created:Date.now()});
+}
+
+// Building mesh spawner
+const buildingMeshMap={};
+window.spawnBuildingMesh=function(b){
+  const colors={town_hall:0xccaa66,forge:0xff6622,market:0x44cc88,barracks:0xcc4444,farm:0x88cc44,tower:0x8888cc,blacksmith:0x888888,mage_tower:0xaa44ff,breeding:0xff88bb,monument:0xffddaa,exchange:0x44ddff,vault:0xcccc44};
+  const col=colors[b.type]||0xaaaaaa;
+  const bm=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshStandardMaterial({color:col,roughness:0.6}));
+  const y=getHeight(b.x,b.z);
+  bm.position.set(b.x,y+1,b.z); bm.castShadow=true; bm.receiveShadow=true; scene.add(bm);
+  buildingMeshMap[b.id]=bm;
+};
+
+// Soul mesh spawner
+window.addSoulToWorld=function(soul){
+  const col=soulCols[soul.type]||0xffffff;
+  const sm=new THREE.Mesh(new THREE.SphereGeometry(0.35,8,8),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:0.4}));
+  const x=(Math.random()-0.5)*80, z=(Math.random()-0.5)*80;
+  sm.position.set(x,getHeight(x,z)+0.5,z); sm.userData={type:soul.type,angle:Math.random()*Math.PI*2,rad:3+Math.random()*5,speed:0.4+Math.random()*0.4};
+  scene.add(sm); soulMeshes.push(sm);
+};
+
+// Post-processing
+let composer;
+function setupComposer(quality) {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene,camera));
+  if (quality>=1) {
+    const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.8,0.3,0.9);
+    composer.addPass(bloom);
+  }
+  if (quality>=2) {
+    const after=new AfterimagePass(0.93);
+    after.renderToScreen=true;
+    composer.addPass(after);
+  }
+}
+setupComposer(1);
+
+window.setQuality=function(q){
+  STATE.quality=q;
+  const labels=['Performance','Balanced','Beautiful'];
+  document.getElementById('quality-badge').textContent='⚙ '+labels[q];
+  renderer.setPixelRatio(q===0?1:Math.min(devicePixelRatio,q===1?1.5:2));
+  setupComposer(q);
+};
+
+// Keyboard
+const keys={};
+window.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='KeyB') openPanel('build-panel');
+  if(e.code==='KeyQ') { document.getElementById('action-wheel').style.display==='none'?document.getElementById('action-wheel').style.display='block':document.getElementById('action-wheel').style.display='none'; }
+  if(e.code==='KeyP') triggerProphecy();
+  if(e.code==='Escape') closeAllPanels();
+});
+window.addEventListener('keyup',e=>{ keys[e.code]=false; });
+
+// WASD camera
+function moveCamera(dt) {
+  const sp=keys['ShiftLeft']?18:7;
+  const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion); fwd.y=0; fwd.normalize();
+  const rgt=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion); rgt.y=0; rgt.normalize();
+  if(keys['KeyW']) camera.position.addScaledVector(fwd,sp*dt);
+  if(keys['KeyS']) camera.position.addScaledVector(fwd,-sp*dt);
+  if(keys['KeyA']) camera.position.addScaledVector(rgt,-sp*dt);
+  if(keys['KeyD']) camera.position.addScaledVector(rgt,sp*dt);
+  const ty=getHeight(camera.position.x,camera.position.z)+1.8;
+  camera.position.y+=(ty-camera.position.y)*0.05;
+  controls.target.set(camera.position.x,getHeight(camera.position.x,camera.position.z)+1,camera.position.z);
+}
+
+// Gem collection (proximity)
+function checkGemCollect() {
+  const px=camera.position.x, pz=camera.position.z;
+  gemMeshes.forEach(g=>{
+    if (g.userData.collected) return;
+    const dx=g.position.x-px, dz=g.position.z-pz;
+    if (Math.hypot(dx,dz)<3.5) {
+      g.userData.collected=true; scene.remove(g);
+      const v=g.userData.value;
+      if(g.userData.type==='profit') gainPLT(v,0,0);
+      else if(g.userData.type==='love') gainPLT(0,v,0);
+      else gainPLT(0,0,v);
+      ticker(`💎 +${v} ${g.userData.type}`,'profit');
+      gainXP(5);
+      progressQuest('gather',v);
+    }
+  });
+}
+
+// Terrain click → place building
+renderer.domElement.addEventListener('click',e=>{
+  if (!STATE.buildMode) return;
+  const mouse=new THREE.Vector2((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+  const ray=new THREE.Raycaster();
+  ray.setFromCamera(mouse,camera);
+  const hits=ray.intersectObject(terrainMesh);
+  if (hits.length) placeBuilding(hits[0].point.x, hits[0].point.z);
+});
+
+// Minimap
+const mmCtx = document.getElementById('minimap-canvas').getContext('2d');
+function drawMinimap() {
+  const mw=130,mh=130;
+  mmCtx.clearRect(0,0,mw,mh);
+  mmCtx.fillStyle='#0a1020';
+  mmCtx.beginPath(); mmCtx.arc(65,65,65,0,Math.PI*2); mmCtx.fill();
+  const scale=130/160;
+  // terrain dots
+  mmCtx.fillStyle='#1a3a1a';
+  mmCtx.fillRect(0,0,mw,mh);
+  // buildings
+  BUILDINGS.forEach(b=>{
+    mmCtx.fillStyle='#ffaa00';
+    mmCtx.fillRect((b.x+80)*scale-3,(b.z+80)*scale-3,6,6);
+  });
+  // souls
+  soulMeshes.forEach(s=>{
+    const cols={profit:'#ffaa44',love:'#ff88aa',tax:'#88aaff'};
+    mmCtx.fillStyle=cols[s.userData.type]||'#ffffff';
+    mmCtx.beginPath(); mmCtx.arc((s.position.x+80)*scale,(s.position.z+80)*scale,2,0,Math.PI*2); mmCtx.fill();
+  });
+  // player
+  mmCtx.fillStyle='#ffffff';
+  mmCtx.beginPath(); mmCtx.arc((camera.position.x+80)*scale,(camera.position.z+80)*scale,4,0,Math.PI*2); mmCtx.fill();
+  // circle clip
+  mmCtx.globalCompositeOperation='destination-in';
+  mmCtx.beginPath(); mmCtx.arc(65,65,65,0,Math.PI*2); mmCtx.fill();
+  mmCtx.globalCompositeOperation='source-over';
+}
+
+// ─────────────────────────────────────────────
+// MAIN LOOP
+// ─────────────────────────────────────────────
+let lastT=performance.now(), loopT=0;
+function animate() {
+  requestAnimationFrame(animate);
+  const now=performance.now();
+  const dt=Math.min(0.05,(now-lastT)/1000);
+  lastT=now; loopT+=dt;
+
+  moveCamera(dt);
+  controls.update();
+  updateSky(loopT);
+  if(water) water.material.uniforms['time'].value+=dt;
+
+  // animate souls
+  soulMeshes.forEach((s,i)=>{
+    s.userData.angle+=dt*s.userData.speed;
+    const a=s.userData.angle, r=s.userData.rad;
+    s.position.x=Math.cos(a)*r; s.position.z=Math.sin(a)*r;
+    s.position.y=getHeight(s.position.x,s.position.z)+0.8+Math.sin(loopT*3+i)*0.15;
+    if(s.children.length>=2){s.children[0].rotation.z=Math.sin(loopT*6)*0.7;s.children[1].rotation.z=-Math.sin(loopT*6)*0.7;}
+    s.material.emissiveIntensity=0.3+Math.sin(loopT*4+i)*0.2;
+  });
+
+  // animate gems
+  gemMeshes.forEach((g,i)=>{ if(!g.userData.collected) g.rotation.y+=dt*1.2; g.position.y=getHeight(g.position.x,g.position.z)+0.3+Math.sin(loopT*2+i)*0.1; });
+
+  checkGemCollect();
+  drawMinimap();
+
+  playerMesh.position.x=camera.position.x; playerMesh.position.z=camera.position.z;
+  playerMesh.position.y=getHeight(camera.position.x,camera.position.z)+0.5;
+
+  composer.render();
+}
+
+// Resize
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight);
+});
+
+// Timers
+setInterval(passiveIncome, 5000);
+setInterval(updateNeeds, 1000);
+setInterval(updateTopBar, 2000);
+
+// Boot
+loadSouls();
+generateQuest(); generateQuest();
+ticker('🏰 Grand Tower awakens...','profit');
+ticker('Press B to build | Q for action wheel | P for prophecy','love');
+setTimeout(triggerProphecy, 3000);
+animate();
+
+// Expose to window for HTML onclick
+window.runAgentTask = runAgentTask;
+window.AGENTS = AGENTS;
+
+</script>
+</body>
+</html>
